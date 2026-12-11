@@ -59,11 +59,13 @@ cols <- data.frame(cat = colnames(shiny_schiz_orig),
   mutate(cat = gsub(".", " ", cat, fixed = TRUE)) %>%
   mutate(tab = case_when(
     col %in% c("Family", "Subfamily", "Genus", "Species", "Sex") ~ 1, # Taxonomy and Sex
+    cat %in% c("Anterior process", "Propeltidium + Metapeltidium",
+               "Chelicerae", "Pedipalps") ~ 2, # Prosoma
     cat %in% c("Opisthosoma", "Spermathecae (female)", "Flagellum") ~ 3, # Opisthosoma
     cat %in% c("Size", "Legs") ~ 4, # Legs and Size
     cat %in% c("Ecology", "Distribution") ~ 5,
     grepl("References", cat) ~ 6,
-    .default = 2 # Prosoma
+    .default = 2 # unrecognized headings (should be caught by convert_data.R)
   )) %>%
   mutate(col_clean = idEscape(col)) %>% # replace special characters with underscores
   mutate(filt = gsub("(\\s\\(min\\)|\\s\\(max\\))", "", col)) %>%
