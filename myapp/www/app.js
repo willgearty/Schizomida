@@ -7,6 +7,14 @@ function addDarkmodeWidget() {
 }
 window.addEventListener('load', addDarkmodeWidget);
 
+// Fade out and remove the loading splash (loading.html) in the parent
+// shinylive page once the app's initial outputs have rendered
+$(document).one('shiny:idle', function() {
+  var $loading = $('#loading-page', window.parent.document);
+  $loading.addClass('loading-done');
+  setTimeout(function() { $loading.remove(); }, 400);
+});
+
 // Add "Contribute" link to the navbar once the DOM is ready
 $(function() {
   $('.navbar-collapse').append(
