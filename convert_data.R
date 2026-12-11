@@ -8,6 +8,21 @@ shiny_schiz_orig <- read.xlsx('data/STDB_data.xlsx',
 # edit references subheading
 shiny_schiz_orig[1, ncol(shiny_schiz_orig)] <- "References"
 
+# check for top-level headings that app.R does not assign to a panel
+# (keep in sync with the tab assignment in app.R)
+known_headings <- c("Taxonomy", "Anterior process", "Propeltidium + Metapeltidium",
+                    "Chelicerae", "Pedipalps", "Opisthosoma",
+                    "Spermathecae (female)", "Flagellum", "Size", "Legs",
+                    "Ecology", "Distribution", "References")
+headings <- gsub(".", " ", colnames(shiny_schiz_orig), fixed = TRUE)
+tax_cols <- unlist(shiny_schiz_orig[1, ]) %in% c("Family", "Subfamily", "Genus", "Species", "Sex")
+unknown <- setdiff(headings[!tax_cols], known_headings)
+if (length(unknown) > 0) {
+  stop("Unrecognized heading(s) in STDB_data.xlsx: ",
+       paste0("'", unknown, "'", collapse = ", "),
+       ". Add them to known_headings here and to the tab assignment in app.R.")
+}
+
 taxonomy_syn <- read.xlsx('data/STDB_data.xlsx',
                           sheet = 'Species description history')
 colnames(taxonomy_syn) <- gsub(".", " ", colnames(taxonomy_syn), fixed = TRUE)
