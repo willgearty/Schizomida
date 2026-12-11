@@ -41,7 +41,9 @@ template_params <- list(
                            "      function gtag(){dataLayer.push(arguments);}\n",
                            "      gtag('js', new Date());\n",
                            "      gtag('config', 'G-B48C68KGQJ');\n",
-                           "    </script>")
+                           "    </script>"),
+  # loading splash shown until the app starts (removed by www/app.js)
+  include_before_body = shiny::includeHTML("loading.html")
   )
 shinylive::export("myapp", "docs", assets_version = "0.10.8",
                   template_params = template_params)
