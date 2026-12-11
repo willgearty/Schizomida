@@ -58,7 +58,7 @@ cols <- data.frame(cat = colnames(shiny_schiz_orig),
                    col = as.character(shiny_schiz_orig[1, ])) %>%
   mutate(cat = gsub(".", " ", cat, fixed = TRUE)) %>%
   mutate(tab = case_when(
-    cat %in% c("Family", "Subfamily", "Genus", "Species", "Sex") ~ 1, # Taxonomy and Sex
+    col %in% c("Family", "Subfamily", "Genus", "Species", "Sex") ~ 1, # Taxonomy and Sex
     cat %in% c("Opisthosoma", "Spermathecae (female)", "Flagellum") ~ 3, # Opisthosoma
     cat %in% c("Size", "Legs") ~ 4, # Legs and Size
     cat %in% c("Ecology", "Distribution") ~ 5,
@@ -283,7 +283,7 @@ server <- function(input, output, session) {
 
   ### table 2 ----
   # monitor checkboxes for table2
-  lapply(which(cols$cat %in% c("Family", "Subfamily", "Genus", "Species", "Distribution")), function(i) {
+  lapply(which(cols$col %in% c("Family", "Subfamily", "Genus", "Species") | cols$cat == "Distribution"), function(i) {
     observeEvent(
       input[[paste0(cols$filt_clean[i], "-checkbox2")]],
       if (input[[paste0(cols$filt_clean[i], "-checkbox2")]]) {
@@ -535,7 +535,7 @@ server <- function(input, output, session) {
               defaultColDef = colDef(minWidth = 200, html = TRUE,
                                      na = as.character(span(tags$i("NA"), style = "color: rgb(151,151,151);")),
                                      headerStyle = "cursor: pointer;"),
-              columnGroups = lapply(unique(cols$cat[-which(cols$cat == cols$col)]), function(cat) {
+              columnGroups = lapply(unique(cols$cat[cols$cat != cols$col]), function(cat) {
                   colGroup(name = cat, columns = cols$col[cols$cat == cat])
                 }),
               sortable = TRUE,
@@ -559,7 +559,7 @@ server <- function(input, output, session) {
   
   ## tax. and syn. table ----
   ### setup reactive data ----
-  df2_cols <- which(cols$cat %in% c("Family", "Subfamily", "Genus", "Species", "Distribution"))
+  df2_cols <- which(cols$col %in% c("Family", "Subfamily", "Genus", "Species") | cols$cat == "Distribution")
   # filter taxonomy_syn based on all current tab-2 filter inputs
   filtered_data2 <- reactive({
     data2 <- taxonomy_syn
@@ -695,7 +695,7 @@ ui <- {
                                                                           "data-bs-toggle='collapse' data-bs-target>")) %>%
                                                                   tooltip("show/hide this entire section of columns"))),
                                                     value = "1",
-                                                    fluidRow(lapply(seq_len(cols %>% filter(tab == 1) %>% nrow()), function(i) {
+                                                    fluidRow(lapply(which(cols$tab == 1), function(i) {
                                                       column(4,
                                                              selectInput(inputId = cols$col_clean[i],
                                                                          label = HTML(paste(cols$col[i], column_toggle_checkbox(cols$col_clean[i]))),
@@ -754,7 +754,7 @@ ui <- {
                                         accordion(multiple = FALSE,
                                                   accordion_panel(
                                                     "Taxonomy",
-                                                    fluidRow(lapply(seq_len(cols %>% filter(tab == 1, cat != "Sex") %>% nrow()), function(i) {
+                                                    fluidRow(lapply(which(cols$tab == 1 & cols$col != "Sex"), function(i) {
                                                       column(4,
                                                              selectInput(inputId = paste0(cols$col_clean[i], "2"),
                                                                          label = HTML(paste(cols$col[i], column_toggle_checkbox(cols$col_clean[i], "checkbox2"))),
