@@ -222,9 +222,8 @@ div.loading-page.loading-done {
       if (/maximum call stack size exceeded/i.test(msg) && !connectedAt) {
         clearInterval(timer);
         showStatus('<strong>The app couldn&rsquo;t start in this browser.</strong> ' +
-          'This is a known problem with Safari&nbsp;27 and shinylive, the technology this site runs on ' +
-          '(<a href="https://github.com/posit-dev/shinylive/issues/252" target="_blank" rel="noopener">details</a>). ' +
-          'Please try Chrome, Firefox or Edge instead.', true);
+          'This is a known problem with Safari&nbsp;27. ' +
+          'Please try Chrome, Firefox, or Edge instead.', true);
       }
     });
     var timer = setInterval(function() {
