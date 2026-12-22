@@ -4,7 +4,8 @@
    schizomida.png is already at the site root (docs/).
    Dark mode mirrors the darkmode-js widget loaded by www/app.js. */
 
-/* full-viewport overlay, removed by www/app.js once the app loads */
+/* full-viewport overlay, removed by www/app.js once the app loads
+   (or by the backup check in the script below) */
 div.loading-page {
   position: absolute;
   inset: 0;
@@ -147,6 +148,21 @@ div.loading-page.loading-done {
   position: relative;
   z-index: 2;
 }
+/* status message: a slow-load note, or the failure message that replaces
+   the spinner when the app can't start */
+.loading-status {
+  max-width: 32rem;
+  margin: 1rem auto 0;
+  font-size: 0.95rem;
+}
+.loading-status a {
+  color: inherit;
+}
+.loading-page.loading-failed .loading-spinner,
+.loading-page.loading-failed .loading-cue,
+.loading-page.loading-failed .loading-note {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .loading-spinner { animation-duration: 3s; }
 }
@@ -170,6 +186,7 @@ div.loading-page.loading-done {
     <div class="loading-spinner" role="status" aria-label="Loading"></div>
     <p class="loading-cue">Loading the database&hellip;</p>
     <p class="loading-note">The app runs entirely in your browser, so the first visit can take a little while.</p>
+    <p id="loading-status" class="loading-status" aria-live="polite" hidden></p>
   </div>
   <div class="loading-dark-layer"></div>
 </div>
@@ -184,5 +201,53 @@ div.loading-page.loading-done {
         document.getElementById('loading-page').classList.add('loading-dark');
       }
     } catch (e) {}
+  })();
+</script>
+<script>
+  // backup removal and failure/slow-load messages for the splash
+  (function() {
+    var page = document.getElementById('loading-page');
+    var status = document.getElementById('loading-status');
+    var start = Date.now(), connectedAt = null;
+    var showStatus = function(html, failed) {
+      if (!page.isConnected) return;
+      status.innerHTML = html;
+      status.hidden = false;
+      if (failed) page.classList.add('loading-failed');
+    };
+    // the app couldn't start: shinylive's request handling ran out of stack,
+    // as happens in Safari 27 (posit-dev/shinylive#252)
+    window.addEventListener('unhandledrejection', function(e) {
+      var msg = String((e.reason && e.reason.message) || e.reason);
+      if (/maximum call stack size exceeded/i.test(msg) && !connectedAt) {
+        clearInterval(timer);
+        showStatus('<strong>The app couldn&rsquo;t start in this browser.</strong> ' +
+          'This is a known problem with Safari&nbsp;27 and shinylive, the technology this site runs on ' +
+          '(<a href="https://github.com/posit-dev/shinylive/issues/252" target="_blank" rel="noopener">details</a>). ' +
+          'Please try Chrome, Firefox or Edge instead.', true);
+      }
+    });
+    var timer = setInterval(function() {
+      if (!page.isConnected) { clearInterval(timer); return; }
+      // backup removal: if the app has connected but www/app.js hasn't removed
+      // the splash (e.g. a stale cached app after a deploy), remove it here
+      try {
+        var frame = document.querySelector('#root iframe');
+        var shiny = frame && frame.contentWindow && frame.contentWindow.Shiny;
+        if (shiny && shiny.shinyapp && shiny.shinyapp.isConnected()) {
+          connectedAt = connectedAt || Date.now();
+          if (Date.now() - connectedAt > 10000) {
+            clearInterval(timer);
+            page.classList.add('loading-done');
+            setTimeout(function() { page.remove(); }, 400);
+          }
+          return;
+        }
+      } catch (e) {}
+      if (Date.now() - start > 120000 && status.hidden) {
+        showStatus('This is taking longer than usual. If nothing changes, ' +
+          'try reloading the page or using a different browser.', false);
+      }
+    }, 1000);
   })();
 </script>
